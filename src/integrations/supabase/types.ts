@@ -26,6 +26,7 @@ export type Database = {
           reset_requested: boolean
           status: string
         }
+        ComputedFields: never
         Insert: {
           decided_at?: string | null
           decided_by?: string | null
@@ -53,15 +54,16 @@ export type Database = {
       register_backups: {
         Row: {
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           emailed_at: string | null
           id: string
           kind: string
           label: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          data: Json
+          data: NonNullable<Json>
           emailed_at?: string | null
           id?: string
           kind?: string
@@ -69,7 +71,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           emailed_at?: string | null
           id?: string
           kind?: string
@@ -79,19 +81,20 @@ export type Database = {
       }
       register_state: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           id: number
           updated_at: string
           version: number
         }
+        ComputedFields: never
         Insert: {
-          data?: Json
+          data?: NonNullable<Json>
           id?: number
           updated_at?: string
           version?: number
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           id?: number
           updated_at?: string
           version?: number
@@ -104,6 +107,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -153,7 +157,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_coach_approved: { Args: never; Returns: boolean }
+      is_coach_approved: { Args: Record<PropertyKey, never>; Returns: boolean }
       list_coach_requests: {
         Args: { pin: string }
         Returns: {
@@ -164,7 +168,7 @@ export type Database = {
         }[]
       }
       list_register_backups: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           id: string
@@ -179,12 +183,18 @@ export type Database = {
         Args: { backup_kind?: string; note?: string }
         Returns: string
       }
-      make_register_backup: { Args: never; Returns: string }
+      make_register_backup: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       request_coach_password_reset: {
         Args: { coach_email: string }
         Returns: undefined
       }
-      request_coach_reset: { Args: never; Returns: undefined }
+      request_coach_reset: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       save_register: { Args: { new_data: Json }; Returns: number }
       save_register_if: {
         Args: { base_version: number; new_data: Json }
