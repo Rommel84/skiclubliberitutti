@@ -15,3 +15,4 @@
 - [x] "Marco" e "Fra" eliminati dall'elenco allenatori.
 - [x] Login rimesso: email + password comune, approvazione in Admin backup.
 - [x] Nuova sessione: data extra e giornata intera/mezza; analisi separata per calendario, extra e venerdì.
+- [x] Durata "Giornata intera / Mezza giornata" visibile solo quando è spuntata "Data extra".

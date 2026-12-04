@@ -53,6 +53,35 @@ it('treats previously saved sessions as full calendar days', () => {
   expect(stats.friday).toEqual({ n: 1, eq: 1, full: 1, half: 0 });
 });
 
+it('shows the duration choice only while the day is marked extra', () => {
+  app.sel = '2026-11-13';
+  app.openF(null);
+  app.F.cat = 'Giovani';
+  app.form();
+
+  expect(document.getElementById('fextra')).toBeTruthy();
+  expect(document.querySelectorAll('[data-daytype]')).toHaveLength(0);
+  expect(document.getElementById('sheet')?.textContent).not.toContain('Durata');
+
+  const extra = document.getElementById('fextra') as HTMLInputElement;
+  extra.checked = true;
+  extra.dispatchEvent(new Event('change', { bubbles: true }));
+
+  expect(document.querySelectorAll('[data-daytype]')).toHaveLength(2);
+  expect(document.getElementById('sheet')?.textContent).toContain('Durata');
+
+  (document.querySelector('[data-daytype="mezza"]') as HTMLButtonElement).click();
+  expect(app.F.dayType).toBe('mezza');
+
+  const extra2 = document.getElementById('fextra') as HTMLInputElement;
+  extra2.checked = false;
+  extra2.dispatchEvent(new Event('change', { bubbles: true }));
+
+  expect(document.querySelectorAll('[data-daytype]')).toHaveLength(0);
+  expect(app.F.dayExtra).toBe(0);
+  expect(app.F.dayType).toBe('intera');
+});
+
 it('saves the extra and half-day choices with the session and keeps them when editing', () => {
   app.sel = '2026-11-13';
   app.openF(null);

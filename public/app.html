@@ -370,7 +370,7 @@ if(a=="Atletica")h+=ck(a,"test","Test",d.test)+(d.test?'<label class="l">Allegat
 if(a=="Gare")h+='<label class="l">Classifica (foto o PDF)</label>'+CF(a,"rfile",d,"image/*,application/pdf");
 return h+'<label class="l">Note Allenatore / focus tecnico</label><textarea data-f="'+esc(a)+'" rows="2" placeholder="Note dell\'allenatore / focus tecnico">'+esc(d.focus||"")+'</textarea></div>'}).join("")}
 function card(s){var n=s.presenti.length,t=S.ath.filter(function(a){return inC(s.cat,a.cat)}).length;
-return '<div class="card" data-e="'+s.id+'"><div class="row sp"><b>'+esc(s.cat)+'</b><span class="tag '+(isProg(s)?"p":"")+'">'+(isProg(s)?"Programmata":"Svolta")+'</span></div><div>'+esc(lab(s)||"—")+'</div>'+(foc(s)?'<div class="mu">🎯 '+esc(foc(s))+'</div>':"")+(fl(s)?'<div class="mu">'+esc(fl(s))+'</div>':"")+'<div class="mu">'+fd(s.data)+(s.dayExtra?' · <span class="tag p">Extra</span>':"")+' · '+(s.dayType=="mezza"?"Mezza giornata":"Giornata intera")+(ll(s)?' · 📍 '+esc(ll(s)):"")+' · Presenti '+n+(t?"/"+t:"")+(cd(s)?' · '+esc(cd(s)):"")+'</div>'+(s.note?'<div class="mu">📝 '+esc(s.note)+'</div>':"")+'</div>'}
+return '<div class="card" data-e="'+s.id+'"><div class="row sp"><b>'+esc(s.cat)+'</b><span class="tag '+(isProg(s)?"p":"")+'">'+(isProg(s)?"Programmata":"Svolta")+'</span></div><div>'+esc(lab(s)||"—")+'</div>'+(foc(s)?'<div class="mu">🎯 '+esc(foc(s))+'</div>':"")+(fl(s)?'<div class="mu">'+esc(fl(s))+'</div>':"")+'<div class="mu">'+fd(s.data)+(s.dayExtra?' · <span class="tag p">Extra</span> · '+(s.dayType=="mezza"?"Mezza giornata":"Giornata intera"):"")+(ll(s)?' · 📍 '+esc(ll(s)):"")+' · Presenti '+n+(t?"/"+t:"")+(cd(s)?' · '+esc(cd(s)):"")+'</div>'+(s.note?'<div class="mu">📝 '+esc(s.note)+'</div>':"")+'</div>'}
 var REG={mode:"list",cat:"",ath:"",per:"all"};
 var PAL=["#1e6b43","#6fc48f","#10241a","#a7cfb0","#4a5d50","#2f8f5b","#d3e3d0","#8a9b8e","#e8751a","#f3b17a"];
 function T(o,k){if(k)o[k]=(o[k]||0)+1}
@@ -544,7 +544,7 @@ function form(){var f=F,list=S.ath.filter(function(a){return inC(f.cat,a.cat)});
 var h='<div class="row sp"><b style="font-size:18px">'+(S.ses.some(function(s){return s.id==f.id})?"Modifica":"Nuova")+' sessione</b><button class="sec" id="x">Back</button></div>'+
 '<label class="l">Data</label><input type="date" id="fd" value="'+f.data+'">'+
 '<label class="pres" style="margin-top:8px"><input type="checkbox" id="fextra"'+(f.dayExtra?" checked":"")+'><span><b>Data extra</b><br><small class="mu">Fuori dal calendario stabilito</small></span></label>'+
-'<label class="l">Durata</label><div>'+[["intera","Giornata intera"],["mezza","Mezza giornata"]].map(function(x){return '<button type="button" class="chip'+(f.dayType==x[0]?" on":"")+'" data-daytype="'+x[0]+'" aria-pressed="'+(f.dayType==x[0])+'">'+x[1]+'</button>'}).join("")+'</div>'+
+(f.dayExtra?'<label class="l">Durata</label><div>'+[["intera","Giornata intera"],["mezza","Mezza giornata"]].map(function(x){return '<button type="button" class="chip'+(f.dayType==x[0]?" on":"")+'" data-daytype="'+x[0]+'" aria-pressed="'+(f.dayType==x[0])+'">'+x[1]+'</button>'}).join("")+'</div>':"")+
 '<label class="l">Categoria</label><select data-fc="1"><option value="">Seleziona categoria…</option>'+cats().map(function(c){return '<option'+(f.cat==c?" selected":"")+'>'+esc(c)+'</option>'}).join("")+'</select>'+(f.err&&!f.cat?'<div style="color:var(--dg);font-size:13px;margin-top:4px">Scegli la categoria per salvare.</div>':"")+
 PR(f,list)+
 '<label class="l">Località</label><div>'+chips(LOC,f.loc,"loc",false)+'</div>'+(f.loc=="Altro"?'<input id="fl" placeholder="Scrivi la località" value="'+esc(f.locx)+'">':"")+
@@ -653,7 +653,7 @@ $("main").innerHTML='<div class="card"><b>Allenamenti</b><textarea rows="6">'+es
 document.addEventListener("keydown",function(e){if(e.key=="Enter"&&e.target&&e.target.id=="bkpin"){e.preventDefault();bkUnlock()}});
 document.addEventListener("input",function(e){var ds=e.target.dataset||{};if(ds.ci){cq(ds.ci).t[+ds.cj]=e.target.value;save()}});
 document.addEventListener("toggle",function(e){var t=e.target;if(t.dataset&&t.dataset.cat)OPEN[t.dataset.cat]=t.open},true);
-document.addEventListener("change",function(e){var tg=e.target,ds=tg.dataset||{};if(tg.id=="fextra"){sync();F.dayExtra=tg.checked?1:0;return form()}if(ds.ef&&ds.eid){var ee=eseGet(ds.eid);if(ee){ee[ds.ef]=tg.value;save();if(ds.ef=="g"||ds.ef=="nome")render()}return}
+document.addEventListener("change",function(e){var tg=e.target,ds=tg.dataset||{};if(tg.id=="fextra"){sync();F.dayExtra=tg.checked?1:0;if(!tg.checked)F.dayType="intera";return form()}if(ds.ef&&ds.eid){var ee=eseGet(ds.eid);if(ee){ee[ds.ef]=tg.value;save();if(ds.ef=="g"||ds.ef=="nome")render()}return}
 if(ds.bk){var bf=tg.files[0];if(!bf)return;BKM="";var br=new FileReader();br.onload=function(){try{var o=JSON.parse(br.result);if(!o||!o.data||!Array.isArray(o.data.ses)||!Array.isArray(o.data.ath))throw 0;BK={o:o}}catch(x){BK={err:"File non valido: non sembra un backup di questa app."}}render()};br.readAsText(bf);return}
 if(ds.fc){sync();F.cat=tg.value;F.err=false;F.presenti=[];var cfd=F.det&&F.det["Campo libero"];if(cfd&&subOpts("Campo libero",F.cat).indexOf(cfd.sub)<0){cfd.sub="";cfd.subx=""};if(tg.value){S.lastcat=tg.value;save()}return form()}
 if(ds.cp){cq(ds.cp).p=tg.checked?1:0;save();return render()}
