@@ -147,7 +147,7 @@ var NEVE=["Compatta","Ghiacciata","Primaverile","Bagnata","Morbida"];
 var CAT0=["Super Baby","Baby Pro","Baby Race","Cuccioli Pro","Cuccioli Race","Ragazzi Pro","Ragazzi Race","Allievi Pro","Allievi Race","Children Race","Giovani","Scuola","Zoom"];
 var COACH_BLOCK=["Marco","Fra"];function coachOK(n){n=String(n==null?"":n).trim();return !!n&&!COACH_BLOCK.some(function(b){return b.toLocaleLowerCase()==n.toLocaleLowerCase()})}
 var CHILD=["Ragazzi Race","Allievi Race"];function inC(c,x){return x==c||(c=="Children Race"&&CHILD.indexOf(x)>=0)}function sesIn(sc,c){return sc==c||(sc=="Children Race"&&CHILD.indexOf(c)>=0)}
-var S={ses:[],ath:[],vans:[],vanCoaches:[]},view="cal",sel=iso(new Date()),cur=new Date(),F=null,MESI=["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
+var S={ses:[],ath:[],vans:[],vanCoaches:[],riflog:[]},view="cal",sel=iso(new Date()),cur=new Date(),F=null,MESI=["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
 var THEMES=["dark","light","green"];
 function setTheme(t){try{document.documentElement.setAttribute("data-theme",t)}catch(e){}try{localStorage.setItem("lt_theme",t)}catch(e){}}
 function curTheme(){var t="dark";try{t=localStorage.getItem("lt_theme")||"dark"}catch(e){}return THEMES.indexOf(t)>=0?t:"dark"}
@@ -220,10 +220,27 @@ return readAs(fi,"readAsDataURL").then(function(u){return {name:name,type:type,d
 function openAtt(c){if(!c||!c.data)return;fetch(c.data).then(function(r){return r.blob()}).then(function(b){var u=URL.createObjectURL(b),w=window.open(u,"_blank");if(!w){var a=document.createElement("a");a.href=u;a.download=c.name||"allegato";document.body.appendChild(a);a.click();a.remove()}setTimeout(function(){URL.revokeObjectURL(u)},60000)})}
 var RO_CAT={"Super Baby":["Gigante"],"Baby Pro":["Gigante"],"Cuccioli Pro":["Gigante"],"Baby Race":["Slalom","Gigante","Gigante gara"],"Ragazzi Pro":["Slalom","Gigante"],"Allievi Pro":["Slalom","Gigante"],"Giovani":["Slalom","Gigante","Sci da archi"]};
 function roFor(c){if(c=="Children Race")c="Ragazzi Race";return RO_CAT[c]||RO}
-function rifView(){if(!REG.cat)return '<div class="card mu" style="margin-top:12px">Seleziona una categoria per vedere gli atleti.</div>';
+var RIFM=new Date(),RIFD=iso(new Date());RIFM.setDate(1);
+function rifId(a,d){return "rif_"+a+"_"+d}
+function rifEntry(a,d){return (S.riflog||[]).find(function(x){return x.aid==a&&x.d==d})}
+function rifLogs(a){return (S.riflog||[]).filter(function(x){return x.aid==a&&(x.o||[]).length}).sort(function(x,y){return x.d<y.d?-1:x.d>y.d?1:0})}
+function rifDay(d){return (S.riflog||[]).filter(function(x){return x.d==d&&(x.o||[]).length})}
+function rifRefresh(a){var l=rifLogs(a);if(l.length){var q=l[l.length-1];S.rif[a]={o:q.o.slice(),d:q.d}}else delete S.rif[a]}
+function rifToggle(a,x){if(!Array.isArray(S.riflog))S.riflog=[];var q=rifEntry(a,RIFD);if(!q){q={id:rifId(a,RIFD),aid:a,d:RIFD,o:[]};S.riflog.push(q)}var i=q.o.indexOf(x);if(i>=0)q.o.splice(i,1);else q.o.push(x);if(!q.o.length)S.riflog=S.riflog.filter(function(z){return z.id!=q.id});rifRefresh(a);save();render()}
+function rifDelete(id){var q=(S.riflog||[]).find(function(x){return x.id==id});if(!q)return;S.riflog=S.riflog.filter(function(x){return x.id!=id});rifRefresh(q.aid);save();render()}
+function rifCal(){var y=RIFM.getFullYear(),m=RIFM.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate();
+var h='<h2 style="margin:10px 2px">🎿 Rifacimento sci</h2><div class="card"><div class="row sp"><button type="button" class="sec" data-rfm="-1" aria-label="Mese precedente">‹</button><b>'+MESI[m]+' '+y+'</b><button type="button" class="sec" data-rfm="1" aria-label="Mese successivo">›</button></div><div class="cal" style="margin-top:10px">'+["L","M","M","G","V","S","D"].map(function(d){return '<div class="h">'+d+'</div>'}).join("");
+for(var i=0;i<first;i++)h+='<div></div>';
+for(var day=1;day<=dim;day++){var d=iso(new Date(y,m,day)),n=rifDay(d).length;h+='<button type="button" class="d'+(RIFD==d?' sel':'')+(d==iso(new Date())?' oggi':'')+'" data-rfd="'+d+'" aria-label="'+d+(n?', '+n+' interventi':'')+'">'+day+(n?'<small class="mu" style="font-size:10px;line-height:1">'+n+' 🎿</small>':'<span class="dots"></span>')+'</button>'}
+return h+'</div><div class="mu" style="margin-top:8px;font-size:12px">Il numero accanto a 🎿 indica gli atleti registrati quel giorno.</div></div>'}
+function rifDayView(){var l=rifDay(RIFD).slice().sort(function(a,b){var x=S.ath.find(function(z){return z.id==a.aid}),y=S.ath.find(function(z){return z.id==b.aid});return (x?x.nome:"").localeCompare(y?y.nome:"")});
+var h='<div class="card"><div class="row sp"><b>📖 Registro · '+fd(RIFD)+'</b><span class="tag">'+l.length+(l.length==1?' intervento':' interventi')+'</span></div><label class="l">Vai a una data</label><input type="date" data-rifdate="1" value="'+RIFD+'">';
+if(!l.length)return h+'<div class="mu" style="margin-top:10px">Nessun rifacimento registrato in questa data.</div></div>';
+l.forEach(function(x){var a=S.ath.find(function(z){return z.id==x.aid}),n=rifLogs(x.aid).map(function(z){return z.id}).indexOf(x.id)+1;h+='<div style="border-top:1px solid var(--bd);padding:10px 0;margin-top:6px"><div class="row sp" style="align-items:flex-start"><div><b>'+esc(a?a.nome:"Atleta non più presente")+'</b> <span class="tag p">'+n+'ª volta</span>'+(a?'<div style="margin-top:4px">'+catTags(a)+'</div>':'')+'</div><button type="button" class="sec dg" data-rdel="'+esc(x.id)+'" aria-label="Elimina intervento" style="padding:5px 9px">✕</button></div><div style="margin-top:6px">'+x.o.map(function(op){return '<span class="tag" style="display:inline-block;margin:2px 4px 2px 0">'+esc(op)+'</span>'}).join("")+'</div></div>'});return h+'</div>'}
+function rifView(){if(!REG.cat)return '<div class="card mu" style="margin-top:12px">Seleziona una categoria per segnare gli interventi del '+fd(RIFD)+'.</div>';
 var ro=roFor(REG.cat),gt='grid-template-columns:minmax(0,1fr) repeat('+ro.length+',46px)',l=S.ath.filter(function(a){return inC(REG.cat,a.cat)}).sort(function(a,b){return a.nome<b.nome?-1:1});
 if(!l.length)return '<div class="card mu" style="margin-top:12px">Nessun atleta in '+esc(REG.cat)+'. Aggiungili dalla scheda Atleti.</div>';
-return '<div class="card" style="margin-top:12px"><div class="rs mu" style="'+gt+';font-size:10px;line-height:1.1;text-align:center;border:0"><span></span>'+ro.map(function(x){return '<span>'+x+'</span>'}).join("")+'</div>'+l.map(function(a){var q=S.rif[a.id]||{o:[]};return '<div class="rs" style="'+gt+'"><span class="nm">'+esc(a.nome)+(q.d?'<small class="mu"> · '+q.d.slice(8)+'/'+q.d.slice(5,7)+'</small>':"")+'</span>'+ro.map(function(x){var on=q.o.indexOf(x)>=0;return '<button type="button" class="sq'+(on?" on":"")+'" data-ra="'+a.id+'" data-x="'+x+'">'+(on?"✓":"")+'</button>'}).join("")+'</div>'}).join("")+'<div class="mu" style="margin-top:6px;font-size:12px">Data accanto al nome = ultimo aggiornamento</div></div>'}
+return '<div class="card" style="margin-top:12px"><b>Interventi del '+fd(RIFD)+'</b><div class="mu" style="font-size:12px;margin:3px 0 8px">Le spunte aggiornano questa data. Scegli un altro giorno per aggiungere una nuova voce allo storico.</div><div class="rs mu" style="'+gt+';font-size:10px;line-height:1.1;text-align:center;border:0"><span></span>'+ro.map(function(x){return '<span>'+x+'</span>'}).join("")+'</div>'+l.map(function(a){var q=rifEntry(a.id,RIFD)||{o:[]},last=S.rif[a.id],n=rifLogs(a.id).length;return '<div class="rs" style="'+gt+'"><span class="nm">'+esc(a.nome)+'<small class="mu"> · '+n+(n==1?' volta':' volte')+(last&&last.d?' · ult. '+last.d.slice(8)+'/'+last.d.slice(5,7):'')+'</small></span>'+ro.map(function(x){var on=q.o.indexOf(x)>=0;return '<button type="button" class="sq'+(on?" on":"")+'" data-ra="'+a.id+'" data-x="'+x+'" aria-label="'+esc(a.nome+' · '+x+' · '+RIFD)+'" aria-pressed="'+on+'">'+(on?"✓":"")+'</button>'}).join("")+'</div>'}).join("")+'</div>'}
 var GF=null;
 function gl(g){return g.loc=="Altro"?(g.locx||"Altro"):g.loc}
 function gc(g){return '<div class="card"><div class="row sp"><b>'+esc(g.nome||"Gara")+'</b><span><button class="sec" data-ge="'+g.id+'">✎</button> <button class="sec dg" data-gdel="'+g.id+'">✕</button></span></div><div>'+fd(g.data)+(gl(g)?' · 📍 '+esc(gl(g)):"")+(g.tipo?' · '+esc(g.tipo):"")+'</div>'+(g.note?'<div class="mu">📝 '+esc(g.note)+'</div>':"")+'</div>'}
@@ -299,8 +316,8 @@ function bkDone(m){BK=null;BKM=m;BKE="";save();render()}
 function bkMsg(ok,err){BKBUSY=false;BKM=ok||"";BKE=err||"";render()}
 function bkApply(merge){if(BKBUSY||!BK||!BK.o)return;BKBUSY=true;BKM="";BKE="";render();
 var go=function(){BKBUSY=false;var o=BK.o.data;
-if(merge){["ses","ath","gare","vans","vanCoaches"].forEach(function(k){var have={};(S[k]=S[k]||[]).forEach(function(x){have[x.id]=1});(o[k]||[]).forEach(function(x){if(!have[x.id])S[k].push(x)})});["rif","crono"].forEach(function(k){S[k]=S[k]||{};Object.keys(o[k]||{}).forEach(function(i){if(!S[k][i])S[k][i]=o[k][i]})});bkDone("Dati uniti al backup.")}
-else{S=Object.assign({ses:[],ath:[],rif:{},gare:[],crono:{},vans:[],vanCoaches:[]},o);seedAth();mig();mig2();bkDone("Backup ripristinato.")}CBK=null};
+if(merge){["ses","ath","gare","vans","vanCoaches","riflog"].forEach(function(k){var have={};(S[k]=S[k]||[]).forEach(function(x){have[x.id]=1});(o[k]||[]).forEach(function(x){if(!have[x.id])S[k].push(x)})});["rif","crono"].forEach(function(k){S[k]=S[k]||{};Object.keys(o[k]||{}).forEach(function(i){if(!S[k][i])S[k][i]=o[k][i]})});bkDone("Dati uniti al backup.")}
+else{S=Object.assign({ses:[],ath:[],rif:{},riflog:[],gare:[],crono:{},vans:[],vanCoaches:[]},o);seedAth();mig();mig2();bkDone("Backup ripristinato.")}CBK=null};
 sbf("rpc/make_manual_backup",{method:"POST",body:JSON.stringify({note:merge?"Prima di unire un backup":"Prima di sostituire i dati",backup_kind:"pre_restore"})}).then(go).catch(function(){
 if(confirm("Non riesco a salvare una copia di sicurezza dei dati attuali (sei offline?). Vuoi procedere comunque con il ripristino?"))go();else bkMsg("","Ripristino annullato.")})}
 function bkFile(name,obj){var blob=new Blob([JSON.stringify(obj)],{type:"application/json"});
@@ -358,7 +375,7 @@ var c=S.crono[CRS.date+"|"+REG.cat]||{a:{}},np=l.filter(function(a){return c.a[a
 h+='<div class="row sp" style="margin-top:12px"><b>Presenti: '+np+'/'+l.length+'</b><button class="sec" id="cpall">✔ Tutti presenti</button></div><div class="card"><div class="crr mu" style="font-size:11px;text-align:center;border:0"><span></span><span style="text-align:left">Atleta</span><span>1</span><span>2</span><span>3</span><span>4</span></div>';
 l.forEach(function(a){var q=c.a[a.id]||{p:0,t:["","","",""]};h+='<div class="crr"><input type="checkbox" data-cp="'+a.id+'"'+(q.p?" checked":"")+'><span class="nm">'+esc(a.nome)+'</span>'+[0,1,2,3].map(function(i){return '<input type="text" inputmode="decimal" autocomplete="off" placeholder="–" data-ci="'+a.id+'" data-cj="'+i+'" value="'+esc(q.t[i]||"")+'"'+(q.p?"":" disabled")+'>'}).join("")+'</div>'});
 return h+'</div><div class="mu" style="font-size:12px">Tempi in secondi, es. 45.32 (oltre il minuto: 62.18). Spunta prima la presenza.</div>'+clView()}
-function mig(){if(!Array.isArray(S.vans))S.vans=[];if(!Array.isArray(S.vanCoaches))S.vanCoaches=[];S.vanCoaches=S.vanCoaches.filter(function(c){return c&&coachOK(c.name)});if(!S.gare)S.gare=[];if(!S.crono)S.crono={};if(!S.rif)S.rif={};if(S.rifm)return;S.ses.forEach(function(s){var o=s.det&&s.det["Rifacimento sci"];if(o&&o.ra)Object.keys(o.ra).forEach(function(id){var q=S.rif[id]=S.rif[id]||{o:[],d:s.data};o.ra[id].forEach(function(x){if(q.o.indexOf(x)<0)q.o.push(x)});if(s.data>q.d)q.d=s.data});if(s.det)delete s.det["Rifacimento sci"];s.tipo=s.tipo.filter(function(a){return a!="Rifacimento sci"})});S.rifm=1;save()}
+function mig(){if(!Array.isArray(S.vans))S.vans=[];if(!Array.isArray(S.vanCoaches))S.vanCoaches=[];S.vanCoaches=S.vanCoaches.filter(function(c){return c&&coachOK(c.name)});if(!S.gare)S.gare=[];if(!S.crono)S.crono={};if(!S.rif)S.rif={};if(!Array.isArray(S.riflog))S.riflog=[];var rnew=false;if(!S.riflogm){Object.keys(S.rif).forEach(function(aid){var q=S.rif[aid],d=q&&q.d||iso(new Date());if(q&&Array.isArray(q.o)&&q.o.length&&!S.riflog.some(function(x){return x.id==rifId(aid,d)}))S.riflog.push({id:rifId(aid,d),aid:aid,d:d,o:q.o.slice()})});S.riflogm=1;rnew=true}if(S.rifm){if(rnew)save();return}S.ses.forEach(function(s){var o=s.det&&s.det["Rifacimento sci"];if(o&&o.ra)Object.keys(o.ra).forEach(function(id){var q=S.rif[id]=S.rif[id]||{o:[],d:s.data};o.ra[id].forEach(function(x){if(q.o.indexOf(x)<0)q.o.push(x)});if(s.data>q.d)q.d=s.data});if(s.det)delete s.det["Rifacimento sci"];s.tipo=s.tipo.filter(function(a){return a!="Rifacimento sci"})});S.rifm=1;save()}
 function subs(f){return ACT.filter(function(a){return f.tipo.indexOf(a)>=0}).map(function(a){var d=f.det[a]||{};
 var h='<div class="card" style="border-left:4px solid var(--ac)"><b>'+esc(a)+'</b>';
 if(SUB[a])h+='<label class="l">'+SUB[a][0]+'</label><div>'+subOpts(a,f.cat).map(function(x){return '<button type="button" class="chip'+(d.sub==x?" on":"")+'" data-s="'+esc(a)+'" data-x="'+esc(x)+'">'+esc(x)+'</button>'}).join("")+'</div>'+OI(a,d);
@@ -525,7 +542,7 @@ var day=S.ses.filter(function(s){return s.data==sel});
 h+=day.length?day.map(card).join(""):'<div class="card mu">Nessuna sessione. Tocca “Nuova sessione”.</div>'}
 if(view=="vans")h+=vanView();
 if(view=="reg")h+=regView();
-if(view=="rif")h+=catSel(true)+rifView();
+if(view=="rif")h+=rifCal()+rifDayView()+catSel(true)+rifView();
 if(view=="crono")h+=crView();
 if(view=="reg"&&REG.mode=="ath"){h+='<div class="card"><label class="l" style="margin-top:0">Nuovo atleta</label><input id="an" placeholder="Cognome e nome"><label class="l">Anno di nascita (facoltativo)</label><input id="ay" type="number" inputmode="numeric" placeholder="es. 2015"><label class="l">Categoria</label><select id="ac">'+cats().map(function(c){return '<option>'+esc(c)+'</option>'}).join("")+'</select><div style="margin-top:10px"><button class="pri" id="aadd">Aggiungi</button></div></div>';
 cats().forEach(function(c){var a=S.ath.filter(function(x){return inC(c,x.cat)}).sort(function(p,q){return p.nome<q.nome?-1:1});if(!a.length)return;
@@ -628,7 +645,10 @@ if(d.pd)return gpDelProg(d.pd);
 if(d.cfr){sync();delete F.det[d.cfr][d.cfk];if(F.cst)delete F.cst[d.cfk+d.cfr];return form()}
 if(d.cfo){var oc=F&&F.det[d.cfo]&&F.det[d.cfo][d.cfk];return openAtt(oc)}
 if(t.id=="cpall"){var l2=S.ath.filter(function(a){return inC(REG.cat,a.cat)}),al=l2.every(function(a){return cq(a.id).p});l2.forEach(function(a){cq(a.id).p=al?0:1});save();return render()}
-if(d.ra){var rr=S.rif[d.ra]=S.rif[d.ra]||{o:[]},ri=rr.o.indexOf(d.x);ri>=0?rr.o.splice(ri,1):rr.o.push(d.x);rr.d=iso(new Date());if(!rr.o.length)delete S.rif[d.ra];save();return render()}
+if(d.rfm){RIFM=new Date(RIFM.getFullYear(),RIFM.getMonth()+(+d.rfm),1);return render()}
+if(d.rfd){RIFD=d.rfd;RIFM=new Date(d.rfd+"T00:00");RIFM.setDate(1);return render()}
+if(d.rdel){var rd=(S.riflog||[]).find(function(x){return x.id==d.rdel});if(rd&&confirm("Eliminare questo intervento dal registro?"))rifDelete(d.rdel);return}
+if(d.ra)return rifToggle(d.ra,d.x)
 if(d.gc){gsync();GF[d.gc]=GF[d.gc]==d.x?"":d.x;return render()}
 if(d.ge){var gg=S.gare.find(function(x){return x.id==d.ge});GF=JSON.parse(JSON.stringify(gg));return render()}
 if(d.gdel){S.gare=S.gare.filter(function(x){return x.id!=d.gdel});save();return render()}
@@ -658,6 +678,7 @@ if(ds.bk){var bf=tg.files[0];if(!bf)return;BKM="";var br=new FileReader();br.onl
 if(ds.fc){sync();F.cat=tg.value;F.err=false;F.presenti=[];var cfd=F.det&&F.det["Campo libero"];if(cfd&&subOpts("Campo libero",F.cat).indexOf(cfd.sub)<0){cfd.sub="";cfd.subx=""};if(tg.value){S.lastcat=tg.value;save()}return form()}
 if(ds.cp){cq(ds.cp).p=tg.checked?1:0;save();return render()}
 if(ds.cd){CRS.date=tg.value||CRS.date;return render()}
+if(ds.rifdate){if(tg.value){RIFD=tg.value;RIFM=new Date(tg.value+"T00:00");RIFM.setDate(1)}return render()}
 if(ds.rf){GF=null;REG[ds.rf]=tg.value;if(ds.rf=="cat")REG.ath="";return render()}
 if(ds.ck){sync();var a=ds.a;F.det[a]=F.det[a]||{};F.det[a][ds.ck]=tg.checked;return form()}
 if(ds.cf){var fi=tg.files[0];if(!fi)return;sync();var fa=ds.cf,fk=ds.cfk,key=fk+fa;F.cst=F.cst||{};if(fi.size>40000000){F.cst[key]={err:"File troppo grande (max 40 MB)."};return form()}F.cst[key]={busy:"Riduco il file ("+fsz(fi.size)+")…"};form();var ff=F;
@@ -714,16 +735,16 @@ order.forEach(function(k){if(seen[k])return;seen[k]=1;var v=pick(k);if(v)out.pus
 function byId(a){var m={};(Array.isArray(a)?a:[]).forEach(function(x){if(x&&x.id!=null)m[x.id]=x});return m}
 function merge3(b,l,r){var o={},keys={};[r,l].forEach(function(x){Object.keys(x||{}).forEach(function(k){keys[k]=1})});
 Object.keys(keys).forEach(function(k){
-if(k=="ses"||k=="ath"||k=="gare"||k=="vans"||k=="vanCoaches"){var B=byId(b[k]),Lm=byId(l[k]),R=byId(r[k]),ord=(r[k]||[]).concat(l[k]||[]).filter(function(x){return x&&x.id!=null}).map(function(x){return String(x.id)});o[k]=mergeMap(B,Lm,R,ord).map(function(x){return x[1]})}
+if(k=="ses"||k=="ath"||k=="gare"||k=="vans"||k=="vanCoaches"||k=="riflog"){var B=byId(b[k]),Lm=byId(l[k]),R=byId(r[k]),ord=(r[k]||[]).concat(l[k]||[]).filter(function(x){return x&&x.id!=null}).map(function(x){return String(x.id)});o[k]=mergeMap(B,Lm,R,ord).map(function(x){return x[1]})}
 else if(k=="rif"||k=="crono"){var B2=b[k]||{},L2=l[k]||{},R2=r[k]||{},res={};mergeMap(B2,L2,R2,Object.keys(R2).concat(Object.keys(L2))).forEach(function(x){res[x[0]]=x[1]});o[k]=res}
 else{var inL=k in (l||{});o[k]=inL&&!(k in b&&jeq(l[k],b[k]))?l[k]:(k in (r||{})?r[k]:l[k])}});return o}
 function softRender(){if(editing()){RRQ=true;return}RRQ=false;render()}
 document.addEventListener("focusout",function(){setTimeout(function(){if(RRQ&&!editing()){RRQ=false;render()}},300)});
 function editing(){var a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!="checkbox"}
-function cloudApply(d){S=Object.assign({ses:[],ath:[],rif:{},gare:[],crono:{},vans:[],vanCoaches:[]},d);try{localStorage.setItem("lt_v1",JSON.stringify(S))}catch(e){}try{seedAth();mig();mig2()}catch(e){}}
+function cloudApply(d){S=Object.assign({ses:[],ath:[],rif:{},riflog:[],gare:[],crono:{},vans:[],vanCoaches:[]},d);try{localStorage.setItem("lt_v1",JSON.stringify(S))}catch(e){}try{seedAth();mig();mig2()}catch(e){}}
 var PULLING=false;
 function cloudPull(first){if(!first&&PULLING)return Promise.resolve();PULLING=true;return sbf("rpc/get_register_state",{method:"POST",body:'{"with_data":'+(first?"true":"false")+'}'}).then(function(r){var row=r[0];if(CSTAT=="offline"&&!CPEND){CSTAT="";CERR=""}
-if(first){CREADY=true;setStat();if(!row||!row.data||!Array.isArray(row.data.ses)){cloudPush();return}CV=row.version;CBASE=JSON.stringify(row.data);var L=S,d=row.data,add=0;["ses","ath","gare","vans","vanCoaches"].forEach(function(k){var have={};(d[k]=d[k]||[]).forEach(function(x){have[x.id]=1});(L[k]||[]).forEach(function(x){if(x&&!have[x.id]){d[k].push(x);add++}})});["rif","crono"].forEach(function(k){d[k]=d[k]||{};Object.keys(L[k]||{}).forEach(function(i){if(!d[k][i]){d[k][i]=L[k][i];add++}})});cloudApply(d);if(add)cloudPush();render();return}
+if(first){CREADY=true;setStat();if(!row||!row.data||!Array.isArray(row.data.ses)){cloudPush();return}CV=row.version;CBASE=JSON.stringify(row.data);var L=S,d=row.data,add=0;["ses","ath","gare","vans","vanCoaches","riflog"].forEach(function(k){var have={};(d[k]=d[k]||[]).forEach(function(x){have[x.id]=1});(L[k]||[]).forEach(function(x){if(x&&!have[x.id]){d[k].push(x);add++}})});["rif","crono"].forEach(function(k){d[k]=d[k]||{};Object.keys(L[k]||{}).forEach(function(i){if(!d[k][i]){d[k][i]=L[k][i];add++}})});cloudApply(d);if(add)cloudPush();render();return}
 if(row&&row.version>CV){if(CPEND){if(!PUSHING){clearTimeout(CPT);doPush()}return}return sbf("rpc/get_register_state",{method:"POST",body:'{"with_data":true}'}).then(function(r2){if(r2[0]&&!CPEND&&r2[0].version>CV){CV=r2[0].version;CBASE=JSON.stringify(r2[0].data);cloudApply(r2[0].data);softRender()}})}}).catch(function(e){if(first){CREADY=true}CSTAT="offline";CERR="lettura: "+String(e&&e.message||"rete").replace("Failed to fetch","rete assente");setStat()}).then(function(){PULLING=false;setStat()})}
 // Tempo reale: avviso immediato quando un altro dispositivo salva.
 var RT=null,RTOK=false,RTN=0,RTHB=null,RTREF=0,RTB="realtime:lt-register-sync",RTP="realtime:lt-register-db";
