@@ -17,3 +17,4 @@
 - [x] Nuova sessione: data extra e giornata intera/mezza; analisi separata per calendario, extra e venerdì.
 - [x] Durata "Giornata intera / Mezza giornata" visibile solo quando è spuntata "Data extra".
 - [x] Rifacimento sci: calendario e registro storico degli interventi per atleta e data.
+- [x] Registro rifacimento sci in fondo, filtrato per categoria e non per data.

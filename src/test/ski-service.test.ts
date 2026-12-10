@@ -78,3 +78,28 @@ it('merges and backs up interventions from different devices', () => {
   app.S.riflog = left.riflog;
   expect(app.bkPack().data.riflog).toEqual(left.riflog);
 });
+
+it('filters the register by selected category and includes both Children Race groups', () => {
+  app.S.ath = [
+    { id: 'rag', nome: 'Ragazzi', cat: 'Ragazzi Race' },
+    { id: 'all', nome: 'Allievi', cat: 'Allievi Race' },
+    { id: 'gio', nome: 'Giovani', cat: 'Giovani' },
+  ];
+  app.S.riflog = ['rag', 'all', 'gio'].map(aid => ({
+    id: app.rifId(aid, '2026-12-10'), aid, d: '2026-12-10', o: ['Gigante'],
+  }));
+  expect(app.rifCategoryLogs('Children Race').map((x: any) => x.aid)).toEqual(['all', 'rag']);
+  expect(app.rifCategoryLogs('Ragazzi Race').map((x: any) => x.aid)).toEqual(['rag']);
+  expect(app.rifCategoryLogs('')).toEqual([]);
+});
+
+it('keeps all dates in the category register regardless of the calendar selection', () => {
+  app.S.ath = [{ id: 'a', nome: 'Atleta', cat: 'Giovani' }];
+  app.S.riflog = ['2026-11-10', '2026-12-03'].map(d => ({
+    id: app.rifId('a', d), aid: 'a', d, o: ['Slalom'],
+  }));
+  app.RIFD = '2026-12-10';
+  expect(app.rifCategoryLogs('Giovani').map((x: any) => x.d)).toEqual(['2026-12-03', '2026-11-10']);
+  app.RIFD = '2026-11-10';
+  expect(app.rifCategoryLogs('Giovani').map((x: any) => x.d)).toEqual(['2026-12-03', '2026-11-10']);
+});
