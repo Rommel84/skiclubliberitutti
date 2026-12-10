@@ -162,9 +162,17 @@ var SEED={"Super Baby":[["Loforte Leonardo",2019],["Maurino Bianca",2019],["Immo
 try{var r=localStorage.getItem("lt_v1");if(r)S=JSON.parse(r)}catch(e){}
 function seedAth(){if(S.seeded)return;var have={};S.ath.forEach(function(a){have[a.cat+"|"+a.nome.toLowerCase()]=1});Object.keys(SEED).forEach(function(c){SEED[c].forEach(function(x,i){if(!have[c+"|"+x[0].toLowerCase()])S.ath.push({id:"s"+c.replace(/\W/g,"")+i,nome:x[0],cat:c,anno:x[1]})})});S.seeded=1;save()}
 var OPEN={};
-function save(){var ok=true;try{localStorage.setItem("lt_v1",JSON.stringify(S))}catch(e){ok=false}cloudPush();return ok}
+// QUIET: salvataggi automatici di avvio, non contano come modifiche dell'utente ancora da inviare.
+var QUIET=1,DELK=["ses","ath","gare","vans"];
+function pendSet(v){try{v?localStorage.setItem("lt_pend","1"):localStorage.removeItem("lt_pend")}catch(e){}}
+function pendGet(){try{return localStorage.getItem("lt_pend")=="1"}catch(e){return false}}
+function save(){var ok=true;try{localStorage.setItem("lt_v1",JSON.stringify(S))}catch(e){ok=false}if(!QUIET)pendSet(1);cloudPush();return ok}
+// Eliminazioni definitive: l'ID eliminato resta segnato nei dati condivisi e nessun dispositivo può riportarlo indietro.
+function delMark(id){if(!S.del||typeof S.del!="object")S.del={};S.del[id]=iso(new Date())}
+function delApply(d){var del=d&&d.del;if(!del||typeof del!="object")return d;DELK.forEach(function(k){if(Array.isArray(d[k]))d[k]=d[k].filter(function(x){return !(x&&x.id!=null&&del[x.id])})});return d}
+function pushNow(){if(typeof CREADY!="undefined"&&CREADY&&CPEND){clearTimeout(CPT);doPush()}}
 var NOTE="";
-seedAth();mig();mig2();
+seedAth();mig();mig2();QUIET=0;
 function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -319,7 +327,7 @@ function bkDone(m){BK=null;BKM=m;BKE="";save();render()}
 function bkMsg(ok,err){BKBUSY=false;BKM=ok||"";BKE=err||"";render()}
 function bkApply(merge){if(BKBUSY||!BK||!BK.o)return;BKBUSY=true;BKM="";BKE="";render();
 var go=function(){BKBUSY=false;var o=BK.o.data;
-if(merge){["ses","ath","gare","vans","vanCoaches","riflog"].forEach(function(k){var have={};(S[k]=S[k]||[]).forEach(function(x){have[x.id]=1});(o[k]||[]).forEach(function(x){if(!have[x.id])S[k].push(x)})});["rif","crono"].forEach(function(k){S[k]=S[k]||{};Object.keys(o[k]||{}).forEach(function(i){if(!S[k][i])S[k][i]=o[k][i]})});bkDone("Dati uniti al backup.")}
+if(merge){["ses","ath","gare","vans","vanCoaches","riflog"].forEach(function(k){var have={};(S[k]=S[k]||[]).forEach(function(x){have[x.id]=1});(o[k]||[]).forEach(function(x){if(!have[x.id]){S[k].push(x);if(S.del)delete S.del[x.id]}})});["rif","crono"].forEach(function(k){S[k]=S[k]||{};Object.keys(o[k]||{}).forEach(function(i){if(!S[k][i])S[k][i]=o[k][i]})});bkDone("Dati uniti al backup.")}
 else{S=Object.assign({ses:[],ath:[],rif:{},riflog:[],gare:[],crono:{},vans:[],vanCoaches:[]},o);seedAth();mig();mig2();bkDone("Backup ripristinato.")}CBK=null};
 sbf("rpc/make_manual_backup",{method:"POST",body:JSON.stringify({note:merge?"Prima di unire un backup":"Prima di sostituire i dati",backup_kind:"pre_restore"})}).then(go).catch(function(){
 if(confirm("Non riesco a salvare una copia di sicurezza dei dati attuali (sei offline?). Vuoi procedere comunque con il ripristino?"))go();else bkMsg("","Ripristino annullato.")})}
@@ -532,7 +540,7 @@ $("vanov").innerHTML='<div class="van-form"><div class="row sp"><h2>'+ (exists?'
 function vanSync(){if(!VF)return;VF.van=+$("van-number").value;VF.coach=$("van-coach").value.trim();VF.start=$("van-start").value;VF.end=$("van-end").value}
 function vanValidate(x){if(VAN_NUMBERS.indexOf(x.van)<0)return "Scegli un pulmino da 1 a 5.";if(!x.coach)return "Inserisci l’allenatore.";if(!x.cats.length||x.cats.some(function(c){return cats().indexOf(c)<0}))return "Scegli almeno una categoria.";if(!x.start||!x.end||!Number.isFinite(new Date(x.start).getTime())||!Number.isFinite(new Date(x.end).getTime())||x.end<=x.start)return "Il rientro deve essere dopo il ritiro.";var conflict=(S.vans||[]).find(function(b){return b.id!=x.id&&b.van==x.van&&b.start<x.end&&b.end>x.start});if(conflict)return vanName(x.van)+" già prenotato da "+conflict.coach+" dal "+vanTime(conflict.start)+" al "+vanTime(conflict.end)+".";return ""}
 function vanSave(){if(!VF)return false;vanSync();var error=vanValidate(VF);if(error){$("van-error").textContent=error;return false}S.vans=S.vans||[];var i=S.vans.findIndex(function(x){return x.id==VF.id});var entry=JSON.parse(JSON.stringify(VF));if(i<0)S.vans.push(entry);else S.vans[i]=entry;S.vanCoaches=S.vanCoaches||[];if(coachOK(entry.coach)&&!S.vanCoaches.some(function(c){return c.name.toLocaleLowerCase()==entry.coach.toLocaleLowerCase()}))S.vanCoaches.push({id:uid(),name:entry.coach});VD=entry.start.slice(0,10);var parts=VD.split("-");VM=new Date(+parts[0],+parts[1]-1,1);save();vanClose();render();return true}
-document.addEventListener("click",function(e){var t=e.target.closest("button");if(!t)return;var d=t.dataset;if(d.vmonth){VM=new Date(VM.getFullYear(),VM.getMonth()+(+d.vmonth),1);return render()}if(d.vday){VD=d.vday;return render()}if(d.vfilter!=null){VV=d.vfilter;return render()}if(d.vedit)return vanOpen(d.vedit);if(d.vcat&&VF){vanSync();var i=VF.cats.indexOf(d.vcat);if(i<0)VF.cats.push(d.vcat);else VF.cats.splice(i,1);return vanPaint()}if(t.id=="vanclose"||t.id=="vanclose2")return vanClose();if(t.id=="vansave")return vanSave();if(t.id=="vandelete"&&VF){if(!confirm("Eliminare questa prenotazione?"))return;S.vans=S.vans.filter(function(x){return x.id!=VF.id});save();vanClose();render()}});
+document.addEventListener("click",function(e){var t=e.target.closest("button");if(!t)return;var d=t.dataset;if(d.vmonth){VM=new Date(VM.getFullYear(),VM.getMonth()+(+d.vmonth),1);return render()}if(d.vday){VD=d.vday;return render()}if(d.vfilter!=null){VV=d.vfilter;return render()}if(d.vedit)return vanOpen(d.vedit);if(d.vcat&&VF){vanSync();var i=VF.cats.indexOf(d.vcat);if(i<0)VF.cats.push(d.vcat);else VF.cats.splice(i,1);return vanPaint()}if(t.id=="vanclose"||t.id=="vanclose2")return vanClose();if(t.id=="vansave")return vanSave();if(t.id=="vandelete"&&VF){if(!confirm("Eliminare questa prenotazione?"))return;S.vans=S.vans.filter(function(x){return x.id!=VF.id});delMark(VF.id);save();pushNow();vanClose();render()}});
 
 function render(){nav();var h=NOTE?'<div class="card" style="color:var(--dg)">'+NOTE+'</div>':"";NOTE="";
 if(view=="cal"){h+=qod();var y=cur.getFullYear(),m=cur.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate();
@@ -654,7 +662,7 @@ if(d.rdel){var rd=(S.riflog||[]).find(function(x){return x.id==d.rdel});if(rd&&c
 if(d.ra)return rifToggle(d.ra,d.x)
 if(d.gc){gsync();GF[d.gc]=GF[d.gc]==d.x?"":d.x;return render()}
 if(d.ge){var gg=S.gare.find(function(x){return x.id==d.ge});GF=JSON.parse(JSON.stringify(gg));return render()}
-if(d.gdel){S.gare=S.gare.filter(function(x){return x.id!=d.gdel});save();return render()}
+if(d.gdel){S.gare=S.gare.filter(function(x){return x.id!=d.gdel});delMark(d.gdel);save();pushNow();return render()}
 if(t.id=="gnew"){GF={id:uid(),data:iso(new Date()),cat:REG.cat,nome:"",loc:"",locx:"",tipo:"",note:""};return render()}
 if(t.id=="gcancel"){GF=null;return render()}
 if(t.id=="gsave"){gsync();if(!GF.data)return;var gi=S.gare.findIndex(function(x){return x.id==GF.id});if(gi>=0)S.gare[gi]=GF;else S.gare.push(GF);save();GF=null;return render()}
@@ -666,9 +674,9 @@ if(d.c){sync();var k=d.c,v=d.x;if(k=="tipo"||k=="meteo"){var i=F[k].indexOf(v);i
 if(t.id=="ptog"){sync();F.pcol=!F.pcol;return form()}
 if(t.id=="all"){sync();var l=S.ath.filter(function(a){return inC(F.cat,a.cat)}).map(function(a){return a.id});F.presenti=l.every(function(i){return F.presenti.indexOf(i)>=0})?[]:l;return form()}
 if(t.id=="sv")return saveF();
-if(t.id=="del"){S.ses=S.ses.filter(function(s){return s.id!=F.id});save();closeF();return render()}
+if(t.id=="del"){S.ses=S.ses.filter(function(s){return s.id!=F.id});delMark(F.id);save();pushNow();closeF();return render()}
 if(t.id=="aadd"){var n=$("an").value.trim(),c=$("ac").value;if(n){S.ath.push({id:uid(),nome:n,cat:c,anno:parseInt($("ay").value)||""});save();render()}return}
-if(d.ad){S.ath=S.ath.filter(function(a){return a.id!=d.ad});S.ses.forEach(function(s){s.presenti=s.presenti.filter(function(i){return i!=d.ad})});save();return render()}
+if(d.ad){S.ath=S.ath.filter(function(a){return a.id!=d.ad});S.ses.forEach(function(s){s.presenti=s.presenti.filter(function(i){return i!=d.ad})});delMark(d.ad);save();pushNow();return render()}
 if(t.id=="exp"){var A=csv([["ID_Sessione","Data","Data_Extra","Durata_Giornata","Categoria","Localita","Tipo_Attivita","Focus_Tecnico","Presenze","Condizioni_Meteo_Neve","Note_Coach"]].concat(S.ses.map(function(s){return [s.id,s.data,s.dayExtra?"SI":"NO",s.dayType=="mezza"?"Mezza giornata":"Giornata intera",s.cat,ll(s),lab(s),foc(s),s.presenti.length,s.cond,s.note]})));
 var B=csv([["ID_Atleta","Nome","Categoria"]].concat(S.ath.map(function(a){return [a.id,a.nome,a.cat]})));
 var C=csv([["ID_Sessione","ID_Atleta","Presente"]].concat([].concat.apply([],S.ses.map(function(s){return S.ath.filter(function(a){return inC(s.cat,a.cat)}).map(function(a){return [s.id,a.id,s.presenti.indexOf(a.id)>=0?"SI":"NO"]})}))));
@@ -725,7 +733,7 @@ function cloudPush(){if(!CREADY)return;CPEND=true;setStat();clearTimeout(CPT);CP
 function sendSave(sent){if(NOIF)return sbf("rpc/save_register",{method:"POST",body:'{"new_data":'+sent+'}'}).then(function(v){return {ok:true,version:v}});
 return sbf("rpc/save_register_if",{method:"POST",body:'{"new_data":'+sent+',"base_version":'+CV+'}'}).catch(function(e){if(String(e&&e.message).indexOf("404")>=0){NOIF=true;return sendSave(sent)}throw e})}
 function doPush(){if(PUSHING){DIRTY=true;return}PUSHING=true;DIRTY=false;var sent=JSON.stringify(S);
-sendSave(sent).then(function(res){if(!res||typeof res.ok!="boolean")throw new Error("risposta non valida");if(res.ok){PUSHING=false;CV=res.version;CBASE=sent;CSTAT="";CERR="";rtNotify();if(DIRTY)return doPush();CPEND=false;setStat();return}
+sendSave(sent).then(function(res){if(!res||typeof res.ok!="boolean")throw new Error("risposta non valida");if(res.ok){PUSHING=false;CV=res.version;CBASE=sent;CSTAT="";CERR="";rtNotify();if(DIRTY)return doPush();CPEND=false;pendSet(0);setStat();return}
 return sbf("rpc/get_register_state",{method:"POST",body:'{"with_data":true}'}).then(function(r){var row=r[0];PUSHING=false;if(!row)throw new Error("stato mancante");
 var base={};try{base=JSON.parse(CBASE||"{}")}catch(e){}cloudApply(merge3(base,S,row.data||{}));CV=row.version;CBASE=JSON.stringify(row.data||{});softRender();doPush()})}).catch(function(e){PUSHING=false;CSTAT="offline";CERR=String(e&&e.message||e||"rete").replace("Failed to fetch","rete assente")+(e&&/413/.test(e.message)?" dati troppo grandi":"");setStat();clearTimeout(CPT);CPT=setTimeout(doPush,5000)})}
 function jeq(a,b){return JSON.stringify(a)===JSON.stringify(b)}
@@ -739,15 +747,17 @@ function byId(a){var m={};(Array.isArray(a)?a:[]).forEach(function(x){if(x&&x.id
 function merge3(b,l,r){var o={},keys={};[r,l].forEach(function(x){Object.keys(x||{}).forEach(function(k){keys[k]=1})});
 Object.keys(keys).forEach(function(k){
 if(k=="ses"||k=="ath"||k=="gare"||k=="vans"||k=="vanCoaches"||k=="riflog"){var B=byId(b[k]),Lm=byId(l[k]),R=byId(r[k]),ord=(r[k]||[]).concat(l[k]||[]).filter(function(x){return x&&x.id!=null}).map(function(x){return String(x.id)});o[k]=mergeMap(B,Lm,R,ord).map(function(x){return x[1]})}
-else if(k=="rif"||k=="crono"){var B2=b[k]||{},L2=l[k]||{},R2=r[k]||{},res={};mergeMap(B2,L2,R2,Object.keys(R2).concat(Object.keys(L2))).forEach(function(x){res[x[0]]=x[1]});o[k]=res}
+else if(k=="rif"||k=="crono"||k=="del"){var B2=b[k]||{},L2=l[k]||{},R2=r[k]||{},res={};mergeMap(B2,L2,R2,Object.keys(R2).concat(Object.keys(L2))).forEach(function(x){res[x[0]]=x[1]});o[k]=res}
 else{var inL=k in (l||{});o[k]=inL&&!(k in b&&jeq(l[k],b[k]))?l[k]:(k in (r||{})?r[k]:l[k])}});return o}
 function softRender(){if(editing()){RRQ=true;return}RRQ=false;render()}
 document.addEventListener("focusout",function(){setTimeout(function(){if(RRQ&&!editing()){RRQ=false;render()}},300)});
 function editing(){var a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!="checkbox"}
-function cloudApply(d){S=Object.assign({ses:[],ath:[],rif:{},riflog:[],gare:[],crono:{},vans:[],vanCoaches:[]},d);try{localStorage.setItem("lt_v1",JSON.stringify(S))}catch(e){}try{seedAth();mig();mig2()}catch(e){}}
+function cloudApply(d){S=delApply(Object.assign({ses:[],ath:[],rif:{},riflog:[],gare:[],crono:{},vans:[],vanCoaches:[]},d));try{localStorage.setItem("lt_v1",JSON.stringify(S))}catch(e){}var q=QUIET;QUIET=1;try{seedAth();mig();mig2()}catch(e){}QUIET=q}
+// Avvio: il server è la fonte attendibile. I dati locali si aggiungono solo se questo dispositivo ha modifiche non ancora inviate, e mai se sono stati eliminati.
+function firstMerge(d,L,pend){if(!pend)return d;d.del=Object.assign({},d.del||{},L.del||{});["ses","ath","gare","vans","vanCoaches","riflog"].forEach(function(k){var have={};(d[k]=d[k]||[]).forEach(function(x){have[x.id]=1});(L[k]||[]).forEach(function(x){if(x&&!have[x.id]&&!d.del[x.id])d[k].push(x)})});["rif","crono"].forEach(function(k){d[k]=d[k]||{};Object.keys(L[k]||{}).forEach(function(i){if(!d[k][i])d[k][i]=L[k][i]})});return d}
 var PULLING=false;
 function cloudPull(first){if(!first&&PULLING)return Promise.resolve();PULLING=true;return sbf("rpc/get_register_state",{method:"POST",body:'{"with_data":'+(first?"true":"false")+'}'}).then(function(r){var row=r[0];if(CSTAT=="offline"&&!CPEND){CSTAT="";CERR=""}
-if(first){CREADY=true;setStat();if(!row||!row.data||!Array.isArray(row.data.ses)){cloudPush();return}CV=row.version;CBASE=JSON.stringify(row.data);var L=S,d=row.data,add=0;["ses","ath","gare","vans","vanCoaches","riflog"].forEach(function(k){var have={};(d[k]=d[k]||[]).forEach(function(x){have[x.id]=1});(L[k]||[]).forEach(function(x){if(x&&!have[x.id]){d[k].push(x);add++}})});["rif","crono"].forEach(function(k){d[k]=d[k]||{};Object.keys(L[k]||{}).forEach(function(i){if(!d[k][i]){d[k][i]=L[k][i];add++}})});cloudApply(d);if(add)cloudPush();render();return}
+if(first){CREADY=true;setStat();if(!row||!row.data||!Array.isArray(row.data.ses)){cloudPush();return}CV=row.version;CBASE=JSON.stringify(row.data);var pend=pendGet();cloudApply(firstMerge(row.data,S,pend));if(pend)cloudPush();render();return}
 if(row&&row.version>CV){if(CPEND){if(!PUSHING){clearTimeout(CPT);doPush()}return}return sbf("rpc/get_register_state",{method:"POST",body:'{"with_data":true}'}).then(function(r2){if(r2[0]&&!CPEND&&r2[0].version>CV){CV=r2[0].version;CBASE=JSON.stringify(r2[0].data);cloudApply(r2[0].data);softRender()}})}}).catch(function(e){if(first){CREADY=true}CSTAT="offline";CERR="lettura: "+String(e&&e.message||"rete").replace("Failed to fetch","rete assente");setStat()}).then(function(){PULLING=false;setStat()})}
 // Tempo reale: avviso immediato quando un altro dispositivo salva.
 var RT=null,RTOK=false,RTN=0,RTHB=null,RTREF=0,RTB="realtime:lt-register-sync",RTP="realtime:lt-register-db";

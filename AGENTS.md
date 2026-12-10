@@ -17,3 +17,5 @@
 - The van driver selector combines the supplied roster with saved and current reservation names so all devices offer the roster without discarding legacy drivers.
 
 - Ski-service history is an ID-keyed `riflog` array in shared state; preserve it through reconciliation, three-way merging and backup restoration, and derive the legacy `rif` summary from the latest dated entry to retain compatibility.
+- Deletions of sessions, athletes, races and van bookings record the ID in the shared `del` map (`delMark`); `delApply` on the client and `register_apply_deletions` in the save RPCs drop those IDs — so no device, even one on stale code, can resurrect a deleted record.
+- On startup the server state is authoritative: local-only records are merged in (`firstMerge`) only when the `lt_pend` flag shows unsent user changes on this device — stale local storage must never be pushed back.

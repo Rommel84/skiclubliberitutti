@@ -18,3 +18,4 @@
 - [x] Durata "Giornata intera / Mezza giornata" visibile solo quando è spuntata "Data extra".
 - [x] Rifacimento sci: calendario e registro storico degli interventi per atleta e data.
 - [x] Registro rifacimento sci in fondo, filtrato per categoria e non per data.
+- [x] Eliminazioni definitive e server come fonte attendibile all'avvio; rimosse 11 attività Cuccioli Pro (resta il 28 dicembre).

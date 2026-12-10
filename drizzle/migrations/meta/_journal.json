@@ -64,6 +64,13 @@
       "when": 1794480669666,
       "tag": "0008_register_requires_approved_coach",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796919958298,
+      "tag": "0009_register_definitive_deletions",
+      "breakpoints": true
     }
   ]
 }

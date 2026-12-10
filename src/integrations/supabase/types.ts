@@ -187,6 +187,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      register_apply_deletions: { Args: { d: Json }; Returns: Json }
       request_coach_password_reset: {
         Args: { coach_email: string }
         Returns: undefined
