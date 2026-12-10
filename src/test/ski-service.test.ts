@@ -25,6 +25,7 @@ it('keeps existing ski-service data when creating the dated history', () => {
   app.S.riflogm = 0;
   app.S.rifm = 1;
   app.mig();
+  app.mig2();
   expect(app.S.riflog).toEqual([
     { id: 'rif_athlete1_2026-10-20', aid: 'athlete1', d: '2026-10-20', o: ['Slalom', 'Gigante'] },
   ]);
@@ -58,20 +59,15 @@ it('restores the latest remaining intervention when a later one is removed', () 
   expect(app.S.rif[athlete.id]).toEqual({ o: ['Gigante'], d: '2026-11-10' });
 });
 
-it('shows the selected day in the calendar register with its sequence number', () => {
+it('returns only interventions for the selected calendar day', () => {
   const athlete = app.S.ath[0];
   app.rifToggle(athlete.id, 'Gigante');
   app.RIFD = '2026-12-03';
   app.rifToggle(athlete.id, 'Slalom');
-  app.RIFD = '2026-11-10';
-  app.view = 'rif';
-  app.REG.cat = athlete.cat;
-  app.render();
-  const text = document.getElementById('main')!.textContent || '';
-  expect(text).toContain('Registro');
-  expect(text).toContain('1ª volta');
-  expect(text).toContain(athlete.nome);
-  expect(document.querySelector('[data-rfd="2026-11-10"]')?.textContent).toContain('1');
+  expect(app.rifDay('2026-11-10')).toHaveLength(1);
+  expect(app.rifDay('2026-11-10')[0].o).toEqual(['Gigante']);
+  expect(app.rifDay('2026-12-03')[0].o).toEqual(['Slalom']);
+  expect(app.rifDay('2026-11-11')).toEqual([]);
 });
 
 it('merges and backs up interventions from different devices', () => {

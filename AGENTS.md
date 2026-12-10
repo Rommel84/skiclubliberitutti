@@ -15,3 +15,5 @@
 - Weekly backups are snapshots in `register_backups` created by a pg_cron job (Sunday 20:00 UTC) — restorable from the app's backup screen.
 - Van reservations and coach choices are ID-keyed arrays in shared register state and participate in initial reconciliation, three-way merging and backup restoration so device changes retain individual records.
 - The van driver selector combines the supplied roster with saved and current reservation names so all devices offer the roster without discarding legacy drivers.
+
+- Ski-service history is an ID-keyed `riflog` array in shared state; preserve it through reconciliation, three-way merging and backup restoration, and derive the legacy `rif` summary from the latest dated entry to retain compatibility.
