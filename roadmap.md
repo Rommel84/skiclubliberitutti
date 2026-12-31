@@ -19,3 +19,4 @@
 - [x] Rifacimento sci: calendario e registro storico degli interventi per atleta e data.
 - [x] Registro rifacimento sci in fondo, filtrato per categoria e non per data.
 - [x] Eliminazioni definitive e server come fonte attendibile all'avvio; rimosse 11 attività Cuccioli Pro (resta il 28 dicembre).
+- [x] Più discipline nella stessa sessione di Pali, con giri e porte separati; verificati salvataggio, modifica e analisi.
