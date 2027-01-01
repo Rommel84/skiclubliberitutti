@@ -34,6 +34,30 @@ it('registers second attendance only for Full and clears it when normal attendan
   app.F.presenti = ['normal']; app.F.fullPresenti = ['normal']; app.fullNormalize(app.F);
   expect(app.F.fullPresenti).toEqual([]);
 });
+it('records both attendances from the Giovani screen without changing athlete membership', () => {
+  expect(document.querySelector('[data-fullp="normal"]')).toBeNull();
+  check('[data-fullp="full"]', true);
+  expect(app.F.presenti).toEqual(['full']);
+  expect(app.F.fullPresenti).toEqual(['full']);
+  expect(app.S.ath[1].cat).toBe('Giovani Full');
+  app.saveF();
+  app.openF(app.S.ses[0]);
+  expect((document.querySelector('[data-p="full"]') as HTMLInputElement).checked).toBe(true);
+  expect((document.querySelector('[data-fullp="full"]') as HTMLInputElement).checked).toBe(true);
+  check('[data-fullp="full"]', false);
+  expect(app.F.presenti).toEqual(['full']);
+  expect(app.F.fullPresenti).toEqual([]);
+});
+it('offers the second attendance only on the Giovani screens', () => {
+  app.F.cat = 'Giovani Full'; app.form();
+  expect(document.querySelectorAll('[data-fullp]')).toHaveLength(1);
+  app.S.ath.push({ id: 'other', nome: 'Atleta Cuccioli', cat: 'Cuccioli Pro' });
+  app.F.cat = 'Cuccioli Pro'; app.form();
+  expect(document.querySelector('[data-p="other"]')).not.toBeNull();
+  expect(document.querySelector('[data-fullp]')).toBeNull();
+  app.F.presenti = ['other']; app.F.fullPresenti = ['other']; app.fullNormalize(app.F);
+  expect(app.F.fullPresenti).toEqual([]);
+});
 it('saves and reopens an independent extra activity without replacing the common training', () => {
   check('[data-fullp="full"]', true);
   app.F.tipo = ['Campo libero']; app.F.det = { 'Campo libero': { sub: 'Sci da archi' } };

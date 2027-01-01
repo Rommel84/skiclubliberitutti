@@ -22,3 +22,5 @@
 - [x] Più discipline nella stessa sessione di Pali, con giri e porte separati; verificati salvataggio, modifica e analisi.
 
 - [x] Giovani Full: assegnazione atleti, doppia presenza e attività dedicata; verificati salvataggio, riapertura e analisi con dati dimostrativi.
+
+- [x] Presenze Giovani: seconda spunta solo agli assegnati Full, conteggio e indicazioni nella stessa schermata.
